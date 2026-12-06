@@ -1,0 +1,130 @@
+
+1)
+ 
+L=[]
+    L.append("1. pick up xml files, each file has stockid.xml_{n}, n is a number 1, 2, etc in case the file is> 64k, has more parts.")
+    L.append("2. identify the transactions that have price over $1000 for each stockid")
+    L.append("3. pick up the transaction lines with price > 100 and save per stock if as files stockid_gr1000.json")
+    
+    result = create_plan(L)
+        print(result)
+
+E:/data/python/ai/ch08_03_create_plan.py --wdir
+# Execution Plan
+
+1. **Pick up XML files named `stockid.xml_{n}` (multi-part files for files over 64k)**
+   - **Research:** Find reliable ways to discover and group split files by stockid (e.g., glob/regex patterns for `stockid.xml_{n}`) and sort parts numerically (1, 2, ... 10, not lexically). Also look at how to reassemble or stream-parse a single XML document split across parts, including whether parts break mid-element.
+   - **Max search queries:** 3
+
+2. **Identify transactions with price over $1000 for each stockid**
+   - **Research:** Find efficient approaches to parse transaction elements from XML (streaming parsers such as SAX/iterparse vs. DOM) and filter by a numeric price field, grouped by stockid. Check best practices for handling currency formats and numeric precision, such as decimals vs. floats.
+   - **Max search queries:** 2
+
+3. **Pick up transaction lines with price > 100 and save per stock as `stockid_gr1000.json`**
+   - **Research:** Find how to serialize filtered XML transaction records to per-stock JSON files (structure, naming, and write strategy for many output files). **Note:** the threshold (`> 100`) conflicts with the filename (`gr1000`) and with Initiative 2 (`> $1000`). Confirm the intended threshold before implementation, since it affects the filter logic and file naming.
+   - **Max search queries:** 2
+
+
+2)  
+ L=[]
+    L.append("1. pick up xml files using pandas, each file has stockid.xml_{n}, n is a number 1, 2, etc in case the file is> 64k, has more parts.")
+    L.append("2. identify the transactions that have price over $1000 for each stockid")
+    #L.append("3. pick up the transaction lines with price > 1000 and save per stock if as files stockid_gr1000.json")
+    #L.append("4. create a pandas code, no actual files exist")
+    
+    import os
+    if not os.getenv('ANTHROPIC_API_KEY'):
+        print('Set ANTHROPIC_API_KEY env var to run this example.')
+        print('  export ANTHROPIC_API_KEY=your_key_here')
+    else:
+        #result = create_plan(L)
+        result = run_planning_agent(L)
+        print(result)
+
+
+%runfile E:/data/python/ai/ch08_03_create_plan.py --wdir
+Planning phase: decomposing 2 initiatives...
+Plan created with 8 lines. Beginning execution...
+Both steps are done. Two caveats up front. The searches didn't directly answer whether `stockid.xml_{n}` parts are well-formed on their own, so I give a approach that handles both cases. Some details also come from my own knowledge rather than the search results, and I mark those.
+
+## Updated plan
+
+1. **[x] Load multi-part XML files with pandas**
+   - **Findings:**
+     - The search results confirm that you can loop over files, call `pd.read_xml` on each, and `pd.concat` the list of DataFrames. They also confirm that `sorted(Path.glob(...))` sorts lexicographically. That puts `_10` before `_2`, so you need a numeric sort key, either a regex or `natsort`.
+     - Splitter tools produce well-formed parts, but a file named `.xml_{n}` looks more like a raw chunk of one document, and no source settled this. If the parts are raw chunks, only the first has the declaration and opening root tag, and only the last has the closing tag. Elements may also be cut mid-way. In that case, concatenate the bytes in part order and parse once. Otherwise, parse each part and `pd.concat`.
+     - Not from the searches: `pd.read_xml` accepts file-like objects such as `BytesIO`, and passing literal XML strings is deprecated.
+
+2. **[x] Identify transactions over $1000 per stockid**
+   - **Findings:**
+     - The idiomatic pattern is a boolean mask, `df[df["price"] > 1000]`. You then use `groupby("stockid")` with `.size()`, `.count()` or `.agg()` to report per stock. `groupby(...).filter(...)` keeps or drops whole groups, so it is the wrong tool for row-level filtering.
+     - For types, clean the strings first with `str.replace(r"[^\d.\-]+", "", regex=True)`, then call `pd.to_numeric(errors="coerce")`. Unparseable or missing values become NaN, and `NaN > 1000` is False, so those rows drop out silently.
+     - Not from the searches: the regex above breaks on European formats like `1.234,56` and on mixed currencies. Keep a currency column and filter or convert before comparing to 1000.
+
+## Final roadmap document
+
+### 1. Discover and order the files
+```python
+import re
+from pathlib import Path
+from io import BytesIO
+import pandas as pd
+
+pat = re.compile(r"^(?P<stockid>.+)\.xml_(?P<n>\d+)$")
+
+def find_parts(folder="."):
+    groups = {}
+    for p in Path(folder).iterdir():
+        m = pat.match(p.name)
+        if m:
+            groups.setdefault(m["stockid"], []).append((int(m["n"]), p))
+    return {sid: [p for _, p in sorted(parts)] for sid, parts in groups.items()}
+```
+Sort on the integer `n`, not the filename.
+
+### 2. Load, choosing the strategy that fits the data
+```python
+def load_stock(parts, **kw):
+    try:    # Case A: each part is a well-formed XML document
+        frames = [pd.read_xml(p, **kw).assign(part=i) for i, p in enumerate(parts, 1)]
+        return pd.concat(frames, ignore_index=True)
+    except Exception:   # Case B: raw fragments of one document
+        blob = b"".join(p.read_bytes() for p in parts)
+        return pd.read_xml(BytesIO(blob), **kw)
+```
+- Check one file first. If part 1 has no closing root tag, use Case B.
+- A bare `except Exception` can hide real errors. Once you know which case applies, drop the other branch.
+- If the fragments have no root element at all, wrap the joined bytes in `<root>…</root>`.
+- Pass `xpath=` to `read_xml` if the transaction rows are nested.
+- For very large files, consider `iterparse=` (needs lxml) or `dtype_backend`.
+
+### 3. Clean types
+```python
+def clean(df):
+    df = df.copy()
+    df["price"] = pd.to_numeric(
+        df["price"].astype(str).str.replace(r"[^\d.\-]+", "", regex=True),
+        errors="coerce")
+    return df
+```
+- Log the number of NaNs that `coerce` creates. Don't let them disappear silently.
+- If there's a currency field, filter to USD or convert first.
+- Handle comma-decimal locales separately.
+
+### 4. Find the transactions over $1000 per stockid
+```python
+all_df = pd.concat(
+    [clean(load_stock(parts)).assign(stockid=sid) for sid, parts in find_parts().items()],
+    ignore_index=True)
+
+big = all_df[all_df["price"] > 1000]
+summary = big.groupby("stockid")["price"].agg(count="size", total="sum", max="max")
+```
+- `big` has the individual transactions.
+- `summary` has one row per stockid.
+
+### 5. Open items to verify on real data
+- Whether the parts are well-formed or raw fragments, which decides Case A or B.
+- Whether the "price" element or attribute name matches your schema.
+- Whether to read "over $1000" as strictly greater than 1000, and whether the amount is price or price × quantity.
+- Which currency applies.

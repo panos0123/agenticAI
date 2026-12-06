@@ -1,0 +1,97 @@
+
+1) 
+ORDERS = {
+    "ORD-1042": {"id": "ORD-1042", "product": "blue kettle", "status": "delivered",
+                 "total": 49.99, "customer_id": "C-887"},
+    "ORD-1043": {"id": "ORD-1043", "product": "coffee grinder", "status": "in_transit",
+                 "total": 89.99, "customer_id": "C-887"},
+    "ORD-1044": {"id": "ORD-1044", "product": "coffee grinder", "status": "delivered",
+                 "total": 89.99, "customer_id": "C-888"},
+}
+ 
+result = run_support_agent('I bought a grinder, my customer id is C-887, and I would like a refund')
+block.name=search_orders_by_product, block.input= {'product_keyword': 'grinder', 'customer_id': 'C-887'}
+block.name=get_order_by_id, block.input= {'order_id': 'ORD-1043'}
+I found your order, but I can't refund it yet.
+
+**Order ORD-1043**
+- Product: Coffee grinder
+- Total: $89.99
+- Status: **In transit**
+
+We can only refund orders that have been delivered, and this one is still on its way. Here is what you can do:
+
+1. **Wait for delivery.** Once it arrives, contact us again and we can process the refund if you still want one.
+2. **Escalate your request.** If you need this handled sooner, for example to cancel the order 
+or have it intercepted, I can pass it to a team member who can look at those options.
+
+2)
+result = run_support_agent('I bought a grinder, my customer id is C-888, the product is defective, 
+        and I would like a refund')
+
+block.name=search_orders_by_product, block.input= {'product_keyword': 'grinder', 'customer_id': 'C-888'}
+block.name=get_order_by_id, block.input= {'order_id': 'ORD-1044'}
+I found your order, and it's eligible for a refund:
+
+- **Order ID:** ORD-1044
+- **Product:** Coffee grinder
+- **Status:** Delivered
+- **Total:** $89.99
+
+I'd refund the full **$89.99** because the product is defective. 
+Is this the order you mean, and should I go ahead with the refund? Reply "yes" and I'll process it.
+
+3)  modified the code as folows, to have calls between sessions but keep the previous conversation.
+
+
+if __name__ == '__main__':
+    messages = [{"role": "user", "content":
+        "I bought a grinder, my customer id is C-888, the product is defective, "
+        "and I would like a refund"}]
+
+    while True:
+        print("Agent:", run_support_agent(messages))
+        answer = input("You (or 'quit'): ")
+        if answer.strip().lower() in ("quit", "exit"):
+            break
+        messages.append({"role": "user", "content": answer})
+
+and the run_support_agent:
+
+def run_support_agent(messages: list) -> str:
+    ...
+    for step in range(5):
+        response = client.messages.create(
+            model="claude-sonnet-5-5",
+            max_tokens=4096,
+            system=system,
+            tools=TOOLS,
+            messages=messages,
+        )
+        messages.append({"role": "assistant", "content": response.content})
+
+        if response.stop_reason == "end_turn":
+            return "".join(b.text for b in response.content if b.type == "text")  <=== join instead of next
+
+
+Results  from the run:
+%runfile E:/data/python/ai/ch06_exers19_search_refund.py --wdir
+block.name=search_orders_by_product, block.input= {'product_keyword': 'grinder', 'customer_id': 'C-888'}
+block.name=get_order_by_id, block.input= {'order_id': 'ORD-1044'}
+Agent: I found your order, and it's eligible for a refund:
+
+- **Order ID:** ORD-1044
+- **Product:** Coffee grinder
+- **Status:** Delivered
+- **Total:** $89.99
+
+Do you want me to refund the full $89.99 for this order because the product is defective? Reply "yes" and I'll process it.
+Yes, No  (or 'quit'): Yes
+block.name=issue_refund, block.input= {'order_id': 'ORD-1044', 'reason': 'Defective coffee grinder'}
+Agent: I've started your refund for order ORD-1044.
+
+- **Refund amount:** $89.99
+- **Status:** Initiated
+
+I'm sorry the grinder was defective. Is there anything else I can help you with?
+Yes, No  (or 'quit'): quit
