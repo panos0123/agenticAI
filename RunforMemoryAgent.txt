@@ -1,0 +1,63 @@
+
+if __name__ == '__main__':
+
+    result = run_research_session("What are Nvidia's latest earnings?", "pzarros")
+    #result = retrieve_episodic('Nvidia earnings.','pzarros')
+    print(result)
+
+
+the resistent memory is
+chroma = chromadb.PersistentClient(path="/tmp/agent_memory") 
+print(os.path.abspath("/tmp/agent_memory"))  = E:\tmp\agent_memory
+
+%runfile E:/data/python/ai/memory_agent.py --wdir
+E:\tmp\agent_memory
+e:\data\python\ai\memory_agent.py:65: DeprecationWarning: datetime.datetime.utcnow() 
+is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  "timestamp": datetime.utcnow().isoformat(),
+One of the sources makes a claim that looks inconsistent with the rest of the coverage, so I've flagged it below.
+
+## Nvidia's latest earnings: Q3 fiscal 2027 (quarter ended Oct 25, 2026)
+
+Nvidia reported on November 17, 2026.
+
+| Metric | Reported | Consensus | Result |
+|---|---|---|---|
+| Revenue | $115.8B | ~$109.1B (LSEG) | Beat by ~$6.7B (+6.2%) |
+| Non-GAAP EPS | $2.68 | ~$2.47 | Beat by $0.21 (+8.5%) |
+| GAAP EPS | $2.70 | n/a | Not comparable to the non-GAAP consensus |
+| Data Center revenue | $107.6B | ~$101.9B | Beat by ~$5.75B |
+| Non-GAAP gross margin | 74.9% | ~74.1% | Above estimate |
+
+**Growth**
+- Revenue was up about 103% year over year and 20% sequentially. One source says 100% year over year, 
+but most put it near 103%.
+- Data Center was up 110% year over year and 21% sequentially, and made up about 93% of total revenue.
+- One source says the new Vera Rubin platform generated nearly $20B in its first production quarter.
+
+**Guidance and outlook**
+- **Q4 FY27 revenue:** $130B ±3%, versus ~$125.25B consensus. The guide assumes no China data center compute revenue.
+- **Q4 gross margin:** 71–72%, down from Q3 and roughly in line with expectations. 
+       One source calls this the low point before margins improve in fiscal 2028.
+- **14-week quarter:** Q4 has 14 weeks instead of 13, so the roughly 12% sequential increase in total revenue 
+       works out to only about 4% per week.
+- **FY2028:** One source says management raised its revenue growth outlook to 75% from 70%.
+
+**Capital return**
+- One source reports the board approved a record $150B buyback authorization.
+
+**Market reaction**
+- Investing.com shows the stock down about 3.3% after the report, despite the beat.
+
+**Leadership**
+- One source (Investing.com) says Jensen Huang resigned and Colette Kress is interim CEO. 
+  This is a major claim that I only found in one aggregator summary, and none of the other results mention it. Please verify it against Nvidia's press release or an 8-K before relying on it.
+
+**Trend**
+- Q2 FY27 revenue was $96.2B, with non-GAAP EPS of $2.22 and Data Center at $89B.
+- Q4 FY26 revenue was $68.1B, so revenue has grown sharply over the past three quarters.
+
+The next earnings report is expected around February 24, 2027.
+
+Several of these sources are secondary aggregators rather than Nvidia's own release or Reuters. 
+I can search for the primary press release or the CEO and buyback details if you want them confirmed.

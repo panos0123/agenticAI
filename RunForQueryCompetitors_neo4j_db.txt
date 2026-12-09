@@ -1,0 +1,24 @@
+need to download the neo4j db
+download from neo4j.com/download, user=neo4j, password=xxx, database=pnz (put any name you want),
+
+once installed, the neo4j will have a shortcut, from there you can restart the imnstance
+(next to pnz dbname, after the Aura, there is a small box where you restart it)
+
+you need to create some data in the neo4j database, for our purposes, the competitors of nvdia:
+
+driver = GraphDatabase.driver("bolt://localhost:7687", auth=("neo4j", "xxx")) 
+SEED = ""
+CREATE (nvidia:Company {name: 'Nvidia', sector: 'Semiconductors'})
+CREATE (amd:Company {name: 'AMD', sector: 'Semiconductors'})
+CREATE (intel:Company {name: 'Intel', sector: 'Semiconductors'})
+CREATE (nvidia)-[:COMPETES_WITH]->(amd)
+CREATE (nvidia)-[:COMPETES_WITH]->(intel)
+CREATE (amd)-[:COMPETES_WITH]->(intel)
+""
+
+with driver.session() as session:
+    session.run(SEED)
+
+
+%runfile E:/data/python/ai/neo4j_competitors.py --wdir
+[{'name': 'AMD', 'sector': 'Semiconductors'}, {'name': 'Intel', 'sector': 'Semiconductors'}]
