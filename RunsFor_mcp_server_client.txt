@@ -1,0 +1,53 @@
+
+you run the mcp_serverv2.py from  cmd tool:
+e:\data\python\ai>python mcp_serverv2.py
+
+and then in another window you run the mcp_clientv2.py
+
+This code is working using mcp 2.x
+
+Fake data is from the following dictionaries:
+
+CATALOG = {
+    "kettle-blue": {"name": "Blue Kettle", "price": 49.99, "category": "kitchen"},
+    "grinder-pro": {"name": "Coffee Grinder Pro", "price": 89.99, "category": "kitchen"},
+    "lamp-desk": {"name": "Adjustable Desk Lamp", "price": 34.99, "category": "office"},
+}
+INVENTORY = {"kettle-blue": 12, "grinder-pro": 3, "lamp-desk": 0}
+
+STUDENTGRADES = {
+    "pz": {"physics": 90, "math": 85},
+    "ab": {"chemistry": 78, "physics": 92, "history": 88},
+}
+
+
+
+
+Input:
+   result = asyncio.run(
+        run_agent_with_mcp_server(
+           # "Is the blue kettle in stock? I want to know the price and how many are available."
+           "what is the grade of student pz in physics?"
+        )
+
+1) "Is the blue kettle in stock? I want to know the price and how many are available."
+
+
+ e:\data\python\ai> python mcp_clientv2.py
+Here's the information on the **Blue Kettle**:
+
+- 💰 **Price:** $49.99
+- 📦 **Stock:** 12 units available
+- 🏷️ **Category:** Kitchen
+
+Great news — it's in stock! Would you like to proceed with a purchase or need help with anything else?
+
+
+2) "what is the grade of student pz in physics?"
+
+(base) e:\data\python\ai> python mcp_clientv2.py
+The grade of student **pz** in **Physics** is **90**. 🎉
+
+Let me know if you need any other information!
+
+(base) e:\data\python\ai>
