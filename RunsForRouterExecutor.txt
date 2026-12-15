@@ -1,0 +1,57 @@
+
+database of orders is a dictionary.
+
+ORDERS = {
+    "ORD-1042": {"id": "ORD-1042", "product": "blue kettle", "status": "delivered",
+                 "total": 49.99, "customer_id": "C-887"},
+    "ORD-1043": {"id": "ORD-1043", "product": "coffee grinder", "status": "in_transit",
+                 "total": 89.99, "customer_id": "C-887"},
+    "ORD-1044": {"id": "ORD-1044", "product": "coffee grinder", "status": "delivered",
+                 "total": 89.99, "customer_id": "C-888"},
+}
+
+STUDENTGRADES = { 
+    "pz": {"physics": 90, "math": 85},
+    "ab": {"chemistry": 78, "physics": 92, "history": 88},
+} 
+
+
+1)_
+        cust_message = "give me the status of order id ORD-1042"
+        result = route_request(cust_message)
+        print(result)
+        out = execute_request(result, cust_message)
+        print(out)
+
+%runfile E:/data/python/ai/ch10_01_request_class.py --wdir
+RequestClass.ORDER_STATUS
+system=You are a customer support agent specializing in order status and shipping questions. Be concise and specific.
+block.name=get_order_status, block.input= {'order_id': 'ORD-1042'}
+orderid = ORD-1042
+Order **ORD-1042** has been **delivered**.
+
+
+2)      cust_message = "give me the product of order id ORD-1042"      
+        result = handle_customer_message(cust_message )
+        print(result)
+
+%runfile E:/data/python/ai/ch10_01_request_class.py --wdir
+{"class": "order_status"}
+RequestClass.ORDER_STATUS
+system=You are a customer support agent specializing in order status and shipping questions, and what product each order contained. Be concise and specific.
+block.name=get_product, block.input= {'order_id': 'ORD-1042'}
+orderid = ORD-1042
+Order ORD-1042 contained a **blue kettle**.
+
+3)
+        cust_message = "give me the grade of pz for the physics course"     
+        result = handle_customer_message(cust_message )
+        print(result)
+
+%runfile E:/data/python/ai/ch10_01_request_class.py --wdir
+{"class": "grade"}
+RequestClass.GRADE
+system=You are a grade assistant, providing grades for courses based on student id
+block.name=get_grade, block.input= {'student_id': 'pz', 'course': 'physics'}
+student id=pz , course=physics
+Student pz got a 90 in physics.
