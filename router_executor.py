@@ -22,11 +22,11 @@ client = anthropic.Anthropic()
 
 ORDERS = {
     "ORD-1042": {"id": "ORD-1042", "product": "blue kettle", "status": "delivered",
-                 "total": 49.99, "customer_id": "C-887"},
+                 "total": 49.99, "customer_id": "C-887",  "purchase_date": "11-12-2026" },
     "ORD-1043": {"id": "ORD-1043", "product": "coffee grinder", "status": "in_transit",
-                 "total": 89.99, "customer_id": "C-887"},
+                 "total": 89.99, "customer_id": "C-887", "purchase_date": "12-04-2026" },
     "ORD-1044": {"id": "ORD-1044", "product": "coffee grinder", "status": "delivered",
-                 "total": 89.99, "customer_id": "C-888"},
+                 "total": 89.99, "customer_id": "C-888", "purchase_date": "12-12-2026" },
 }
 
 
@@ -103,16 +103,15 @@ ORDER_TOOLS = [
 RETURN_TOOLS = [
     {
         "name": "check_return_eligibility",
-        "description": "Check if an order is eligible for return based on purchase date and product type."
-                       "Returns JSON Like"
-                       '{"eligible": true}. Orders are eligible if delivered within the last 14 days.',
+        "description": ("Check if an order is eligible for return based on purchase date and status is delivered."
+                       "Returns True if eligible. Orders are eligible if delivered within the last 14 days." 
+                       ),
         "input_schema": {
             "type": "object",
             "properties": {
-                "status": {"type": "string", "description": "Order status, e.g. 'delivered'"},
-                "purchase_date": {"type": "string", "description": "Purchase date, mm-dd-yyyy"},
+                "order_id": {"type": "string", "description": "Order id"},
             },
-            "required": ["status", "purchase_date"],
+            "required": ["order_id"],
         },
     },
     {
@@ -164,12 +163,14 @@ def get_grade(studentid, course):
     return grade
 
 
-def check_return_eligibility(status, purchase_date):
+def check_return_eligibility(orderid):
     from datetime import date, datetime
     fmt = "%m-%d-%Y"
     today = date.today().strftime("%m-%d-%Y") 
+    status        = ORDERS.get(orderid)["status"]
+    purchase_date = ORDERS.get(orderid)["purchase_date"]
     days_between = datetime.strptime(today, fmt)  -  datetime.strptime(purchase_date, fmt)
-    if status=="delivered" and days_between < 14 :
+    if status=="delivered" and days_between.days < 14 :
         return True
     else:
         return False
@@ -223,6 +224,11 @@ def execute_request(request_class: RequestClass, customer_message: str) -> str:
                     product = get_product( str(orderid) )
                     result = json.dumps({"success": True, "data": {"product": product}})
                     tool_results.append({"type": "tool_result", "tool_use_id": block.id, "content": result})
+                elif block.name == "check_return_eligibility":
+                    orderid = block.input["order_id"]
+                    eligible = check_return_eligibility( str(orderid) )
+                    result = json.dumps({"success": True, "data": {"eligible": eligible, "orderid": orderid }})
+                    tool_results.append({"type": "tool_result", "tool_use_id": block.id, "content": result})
                 elif block.name == "get_grade":
                     studentid, course = block.input["student_id"], block.input["course"]
                     grade = get_grade( str(studentid), course )
@@ -244,7 +250,8 @@ if __name__ == '__main__':
     else:
         #cust_message = "give me the status of order id ORD-1042"
         #cust_message = "give me the product of order id ORD-1042"
-        cust_message = "give me the grade of pz for the physics course"
+        #cust_message = "give me the grade of pz for the physics course"
+        cust_message = "Iam customer C-888, I want to return the item ORD-1044 that I bought few days back"
         
         result = handle_customer_message(cust_message )
         print(result)

@@ -55,3 +55,35 @@ system=You are a grade assistant, providing grades for courses based on student 
 block.name=get_grade, block.input= {'student_id': 'pz', 'course': 'physics'}
 student id=pz , course=physics
 Student pz got a 90 in physics.
+
+
+4)
+add purchase_data to the function check_return_eligibility
+
+ORDERS = {
+    "ORD-1042": {"id": "ORD-1042", "product": "blue kettle", "status": "delivered",
+                 "total": 49.99, "customer_id": "C-887",  "purchase_date": "11-12-2026" },
+    "ORD-1043": {"id": "ORD-1043", "product": "coffee grinder", "status": "in_transit",
+                 "total": 89.99, "customer_id": "C-887", "purchase_date": "12-04-2026" },
+    "ORD-1044": {"id": "ORD-1044", "product": "coffee grinder", "status": "delivered",
+                 "total": 89.99, "customer_id": "C-888", "purchase_date": "12-12-2026" },
+}
+
+        cust_message = "Iam customer C-888, I want to return the item ORD-1044 that I bought few days back"
+        
+        result = handle_customer_message(cust_message )
+        print(result)
+
+%runfile E:/data/python/ai/router_executor.py --wdir
+{"class": "return"}
+RequestClass.RETURN
+system=You are a customer support agent specializing in returns. Always verify eligibility before initiating a return.
+block.name=check_return_eligibility, block.input= {'order_id': 'ORD-1044'}
+ORD-1044 is eligible for return. Before I start it, what's your reason for returning the item? 
+Examples are "damaged", "wrong item", "no longer needed", or "not as described". 
+I'll put that reason on the return request.
+
+
+
+
+
